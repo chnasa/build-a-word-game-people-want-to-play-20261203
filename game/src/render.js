@@ -36,27 +36,35 @@ function tileColors(value) {
   return { fill: PALETTE.tileCommon, edge: PALETTE.tileCommonEdge };
 }
 
-function drawTile(ctx, x, y, letter, value, used, lift) {
+function drawTile(ctx, x, y, letter, value, used, lift, golden) {
   const w = CONFIG.tileWidth;
   const h = CONFIG.tileHeight;
   const colors = tileColors(value);
   const yy = y - (lift || 0);
   ctx.save();
-  ctx.shadowColor = 'rgba(60, 35, 5, 0.25)';
-  ctx.shadowBlur = 6;
+  // A golden tile glows gold and carries a star, so it reads as 3x at a
+  // glance — never the same flat orange as a merely rare tile.
+  ctx.shadowColor = golden ? 'rgba(200, 140, 0, 0.55)' : 'rgba(60, 35, 5, 0.25)';
+  ctx.shadowBlur = golden ? 12 : 6;
   ctx.shadowOffsetY = 3;
   roundRectPath(ctx, x, yy, w, h, 9);
-  ctx.fillStyle = used ? PALETTE.tileUsed : colors.fill;
+  ctx.fillStyle = golden ? PALETTE.tileGold : used ? PALETTE.tileUsed : colors.fill;
   ctx.fill();
   ctx.shadowColor = 'transparent';
-  ctx.lineWidth = used ? 3.5 : 2;
-  ctx.strokeStyle = used ? PALETTE.tileUsedEdge : colors.edge;
+  ctx.lineWidth = golden ? 3.5 : used ? 3.5 : 2;
+  ctx.strokeStyle = golden ? PALETTE.tileGoldEdge : used ? PALETTE.tileUsedEdge : colors.edge;
   ctx.stroke();
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `bold 27px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(letter, x + w / 2, yy + h / 2 + 1);
+  if (golden) {
+    ctx.fillStyle = PALETTE.tileGoldEdge;
+    ctx.font = `bold 14px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('★', x + 7, yy + 13);
+  }
   ctx.font = `bold 11px ${FONT}`;
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.textAlign = 'right';
@@ -141,6 +149,13 @@ function drawHud(ctx, world) {
   ctx.font = `bold 44px ${FONT}`;
   ctx.fillText(String(world.score), 640, 58);
 
+  // This level's target word, right under the score: the live goal.
+  if (world.target) {
+    ctx.fillStyle = PALETTE.targetGold;
+    ctx.font = `bold 14px ${FONT}`;
+    ctx.fillText(`★ TARGET: ${world.target.word}  +${world.target.bonus}`, 640, 84);
+  }
+
   // Level, chain and best on the right.
   ctx.textAlign = 'right';
   ctx.fillStyle = PALETTE.inkSoft;
@@ -205,13 +220,13 @@ function drawBoard(ctx, world) {
     for (let i = 0; i < stack.length; i++) {
       const tile = stack[i];
       const x = columnCenterX(col) - CONFIG.tileWidth / 2;
-      drawTile(ctx, x, tile.y, tile.letter, tile.value, tile.used, tile.used ? 5 : 0);
+      drawTile(ctx, x, tile.y, tile.letter, tile.value, tile.used, tile.used ? 5 : 0, tile.golden);
     }
   }
   // Falling letters.
   for (const tile of world.falling) {
     const x = columnCenterX(tile.col) - CONFIG.tileWidth / 2;
-    drawTile(ctx, x, tile.y, tile.letter, tile.value, tile.used, tile.used ? 5 : 0);
+    drawTile(ctx, x, tile.y, tile.letter, tile.value, tile.used, tile.used ? 5 : 0, tile.golden);
   }
 
   // Danger-line label last, so a falling tile never hides the warning.
@@ -279,7 +294,7 @@ function drawTypedWord(ctx, world) {
   }
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.font = `15px ${FONT}`;
-  ctx.fillText('Type letters  •  ENTER sends the word  •  BACKSPACE erases  •  R restarts  •  M mutes  •  click a tile to type it', cx, 712);
+  ctx.fillText('Type letters  •  ENTER sends the word  •  BACKSPACE erases  •  R restarts  •  ESC mutes  •  click a tile to type it  •  any column, each tile once per word', cx, 712);
 }
 
 function drawParticles(ctx, world) {
@@ -314,13 +329,23 @@ function drawBanner(ctx, world) {
   const k = Math.min(1, (world.banner.until - world.time) / 0.5);
   ctx.save();
   ctx.globalAlpha = Math.min(1, k * 2);
+  // Solid pill at the top of the board, above every settled stack (a stack
+  // tops out at y 182 only on its dying 7th tile), so the banner never
+  // covers a letter. Falling tiles pass behind the pill, not through text.
+  roundRectPath(ctx, cx - 250, 106, 500, 58, 14);
+  ctx.fillStyle = PALETTE.overlayPanel;
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.overlayEdge;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(43, 33, 24, 0.85)';
-  ctx.font = `bold 52px ${FONT}`;
-  ctx.fillText(world.banner.text, cx, 300);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `bold 32px ${FONT}`;
+  ctx.fillText(world.banner.text, cx, 128);
   ctx.fillStyle = PALETTE.accentDeep;
-  ctx.font = `bold 20px ${FONT}`;
-  ctx.fillText(world.banner.sub, cx, 340);
+  ctx.font = `bold 15px ${FONT}`;
+  ctx.fillText(world.banner.sub, cx, 152);
   ctx.restore();
 }
 
@@ -369,6 +394,11 @@ function drawTitle(ctx, world) {
   ctx.font = `17px ${FONT}`;
   ctx.fillText('Chain words by their last letter for a bonus  •  rare letters (Q Z X J K) pay more', cx, 374);
   ctx.fillText('Every 6 words the rain falls faster  •  best score is kept on this machine', cx, 400);
+  // The letter-picking rule, stated plainly: any column, any order, each
+  // tile once per word — exactly what world.js findTileForLetter does.
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `bold 17px ${FONT}`;
+  ctx.fillText('Pick letters from any column, in any order — each tile once per word.', cx, 426);
 
   // Start button — its box matches input.js's click region.
   roundRectPath(ctx, cx - 190, 456, 380, 60, 14);

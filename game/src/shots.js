@@ -24,6 +24,7 @@ function placeStack(world, col, letters) {
       animY: y,
       falling: false,
       used: false,
+      golden: false,
     });
   }
   world.columns[col] = stack;
@@ -40,6 +41,7 @@ function placeFalling(world, col, letter, y) {
     animY: y,
     falling: true,
     used: false,
+    golden: false,
     speed: 62,
   };
   world.falling.push(tile);
@@ -123,6 +125,12 @@ export function buildShot(name, seed = 1) {
       world.typed.push({ letter: word[i], tile });
     }
     seedRain(world, 7);
+    // Level 2 target (200 + 50) + one golden tile falling in plain sight.
+    world.target = { word: 'FLAME', bonus: 250 };
+    const gold = world.falling[0];
+    gold.letter = 'Z';
+    gold.value = letterValue('Z') * 3;
+    gold.golden = true;
     world.popups.push({ x: 640, y: 330, text: '+180  CHAIN x2!', color: '#b97a1e', age: 0.3, life: 1.4 });
     world.feedback = { text: '“LIGHT” scores 180 — chain x2. Next word: start with “T” for a chain bonus.', kind: 'good', until: world.time + 3 };
     return world;
@@ -140,10 +148,20 @@ export function buildShot(name, seed = 1) {
     world.bestScore = 2860;
     seedBoard(world, [3, 4, 2, 5, 3, 4, 2, 3]);
     seedRain(world, 8);
+    // Level 3 target (200 + 2×50) + a golden X on top of column 6.
+    world.target = { word: 'STORM', bonus: 300 };
+    const goldTop = world.columns[5][world.columns[5].length - 1];
+    goldTop.letter = 'X';
+    goldTop.value = letterValue('X') * 3;
+    goldTop.golden = true;
     placeBurst(world, 640, 380, 42, 0.3);
     placeBurst(world, 300, 430, 18, 0.3);
     placeBurst(world, 980, 430, 18, 0.3);
-    world.popups.push({ x: 640, y: 440, text: '+480  CHAIN x3!', color: '#b97a1e', age: 0.25, life: 1.4 });
+    // Score popup in the clear band between the danger line and the
+    // tallest settled stack, nudged left so it also clears column 4's
+    // falling stream (R1: y 440, on the middle stacks; R2: centred y 250,
+    // "CHAIN" on a falling D — see probe-shot3.mjs for the tile boxes).
+    world.popups.push({ x: 600, y: 270, text: '+480  CHAIN x3!', color: '#b97a1e', age: 0.25, life: 1.4 });
     world.banner = { text: 'LEVEL 3', sub: 'The rain falls faster — and rarer letters join it.', until: world.time + 2.2 };
     world.feedback = { text: '“QUIZ” scores 480 — rare letters pay off. Next word: start with “Z” for a chain bonus.', kind: 'good', until: world.time + 3 };
     return world;
@@ -162,6 +180,7 @@ export function buildShot(name, seed = 1) {
     // Column 4 (index 3) holds 7 tiles: its top touches the danger line.
     seedBoard(world, [3, 4, 2, 7, 5, 3, 4, 2]);
     seedRain(world, 5);
+    world.target = { word: 'MEADOW', bonus: 300 };
     world.mode = 'over';
     world.over = {
       cause: 'Column 4 reached the danger line',

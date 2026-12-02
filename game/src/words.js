@@ -120,6 +120,13 @@ export const WORDS = [
 
 export const WORD_SET = new Set(WORDS.filter((w) => w.length >= 3 && w.length <= 8));
 
+// Target words: one per level, picked by the seeded rng. Every entry is a
+// member of WORDS above, 4-7 letters, so a target is always spellable.
+export const TARGET_WORDS = [
+  'LIGHT', 'FLAME', 'STORM', 'BRAVE', 'CLOUD', 'RIVER',
+  'MEADOW', 'WINTER', 'LANTERN', 'GARDEN', 'CASTLE', 'DRAGON',
+];
+
 export function isWord(word) {
   return WORD_SET.has(word);
 }

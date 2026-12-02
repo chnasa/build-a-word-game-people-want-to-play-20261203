@@ -41,6 +41,16 @@ export const CONFIG = {
   lengthMultiplier: { 3: 1, 4: 1.25, 5: 1.5, 6: 2, 7: 2.5, 8: 3 },
   chainStepBonus: 0.25,
 
+  // Target word: one per level, shown in the HUD; spelling it pays a
+  // bonus that grows with the level (level 1: +200, level 2: +250, ...).
+  targetBonusBase: 200,
+  targetBonusPerLevel: 50,
+
+  // Golden tile: a rare tile worth 3x its letter, drawn gold with a star.
+  // At most one sits on the board at a time.
+  goldenMultiplier: 3,
+  goldenSpawnChance: 0.09,
+
   // Juice budgets (see game-feel-juice: small / medium / large tiers).
   traumaOnInvalid: 0.35,
   traumaOnWord: 0.25,
@@ -86,6 +96,9 @@ export const PALETTE = {
   tileRareEdge: '#c25e1e',
   tileUsed: '#ffe9a8',
   tileUsedEdge: '#e8a33d',
+  tileGold: '#ffd94d',
+  tileGoldEdge: '#a86f00',
+  targetGold: '#8a6d00',
   typedEmpty: '#8a744a',
   feedbackGood: '#2e7d32',
   feedbackBad: '#c0392b',

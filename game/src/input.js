@@ -9,7 +9,11 @@ import { eraseLetter, restart, startGame, submitWord, typeLetter } from './world
 // One key press, one intent. Returns a short name of what happened, so the
 // playtest bot and the sound layer can react without re-reading the world.
 export function applyKey(world, key, audio) {
-  if (key === 'm' || key === 'M') {
+  // Mute is Escape, NOT M: every letter key must reach typeLetter, and M
+  // is a letter (MIND, GAME, MUSIC…). Muting on M made every M-word
+  // untypeable by keyboard — the typed buffer filled with the word minus
+  // its M and every later submit was rejected (probe-full, 3 Des 2026).
+  if (key === 'Escape') {
     audio?.toggleMute();
     return 'mute';
   }

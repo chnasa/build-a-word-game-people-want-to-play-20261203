@@ -5,19 +5,20 @@
 
 import { CONFIG, columnCenterX, stackTileTopY } from './config.js';
 import { makeRng } from './random.js';
-import { SPAWN_WEIGHTS, isWord, letterValue } from './words.js';
+import { SPAWN_WEIGHTS, TARGET_WORDS, isWord, letterValue } from './words.js';
 
 let nextTileId = 1;
 
-function makeTile(letter, col, y, falling) {
+function makeTile(letter, col, y, falling, golden = false) {
   return {
     id: nextTileId++,
     letter,
-    value: letterValue(letter),
+    value: letterValue(letter) * (golden ? CONFIG.goldenMultiplier : 1),
     col,
     y,
     falling,
     used: false,
+    golden,
     // Settle animation: a settled tile eases from its landing y to its
     // stack slot over a few frames (visual only, never affects logic).
     animY: y,
@@ -56,6 +57,8 @@ export function createWorld(seed = 1) {
     particles: [],
     popups: [],
     banner: null, // { text, sub, until }
+    target: null, // { word, bonus } — one per level, shown in the HUD
+    lastSubmit: null, // { word, points, chain, targetBonus } — last scored word
     trauma: 0,
     spawnTimer: 900,
     over: null, // { cause, tip }
@@ -81,6 +84,8 @@ export function startGame(world) {
   world.particles = [];
   world.popups = [];
   world.banner = null;
+  world.target = null;
+  world.lastSubmit = null;
   world.trauma = 0;
   world.spawnTimer = 900;
   world.over = null;
@@ -102,7 +107,27 @@ export function startGame(world) {
     tile.speed = fallSpeedForLevel(1) * world.rng.range(0.9, 1.1);
     world.falling.push(tile);
   }
+  pickTarget(world);
   setFeedback(world, 'Type a word from the falling letters — ENTER to send it.', 'hint', 6);
+}
+
+// Pick the target word for the current level: a fresh word (never the
+// same one twice running) with a bonus that grows with the level.
+function pickTarget(world) {
+  let word = world.rng.pick(TARGET_WORDS);
+  for (let tries = 0; tries < 3 && world.target && word === world.target.word; tries++) {
+    word = world.rng.pick(TARGET_WORDS);
+  }
+  const bonus = CONFIG.targetBonusBase + CONFIG.targetBonusPerLevel * (world.level - 1);
+  world.target = { word, bonus };
+}
+
+// Is there already a golden tile on the board? At most one at a time,
+// so the 3x tile stays a treat, not the whole game.
+function hasGoldenTile(world) {
+  for (const stack of world.columns) for (const tile of stack) if (tile.golden) return true;
+  for (const tile of world.falling) if (tile.golden) return true;
+  return false;
 }
 
 // ---- letters ------------------------------------------------------------
@@ -121,7 +146,8 @@ function nextLetter(world) {
 function spawnLetter(world) {
   const col = world.rng.int(0, CONFIG.columns - 1);
   const letter = nextLetter(world);
-  const tile = makeTile(letter, col, CONFIG.boardTop - CONFIG.tileHeight, true);
+  const golden = !hasGoldenTile(world) && world.rng.chance(CONFIG.goldenSpawnChance);
+  const tile = makeTile(letter, col, CONFIG.boardTop - CONFIG.tileHeight, true, golden);
   tile.speed = fallSpeedForLevel(world.level) * world.rng.range(0.9, 1.1);
   world.falling.push(tile);
 }
@@ -199,9 +225,12 @@ function clearTyped(world) {
 
 // ---- scoring -------------------------------------------------------------
 
-function scoreForWord(word, chain) {
+// Score from the tiles actually used — a golden tile's value is already
+// 3x its letter, so it pays triple here without a special case.
+function scoreForWord(typed, chain) {
   let base = 0;
-  for (const ch of word) base += letterValue(ch);
+  for (const entry of typed) base += entry.tile.value;
+  const word = typed.map((t) => t.letter).join('');
   const lengthMult = CONFIG.lengthMultiplier[word.length] ?? 1;
   const chainMult = 1 + CONFIG.chainStepBonus * Math.max(0, chain - 1);
   return Math.round(base * lengthMult * chainMult);
@@ -226,11 +255,22 @@ export function submitWord(world) {
   const chained = world.lastEndLetter !== '' && word[0] === world.lastEndLetter;
   world.chain = chained ? world.chain + 1 : 1;
   world.chainBest = Math.max(world.chainBest, world.chain);
-  const points = scoreForWord(word, world.chain);
-  world.score += points;
+  const points = scoreForWord(world.typed, world.chain);
+
+  // Target word: spelling this level's target pays its bonus on top, then
+  // a fresh target is drawn so the HUD always shows a live goal.
+  let targetBonus = 0;
+  let hitTarget = false;
+  if (world.target && word === world.target.word) {
+    targetBonus = world.target.bonus;
+    hitTarget = true;
+  }
+  const total = points + targetBonus;
+  world.score += total;
   world.wordsDone += 1;
   world.lastEndLetter = word[word.length - 1];
-  if (points > world.bestWord.points) world.bestWord = { word, points };
+  if (total > world.bestWord.points) world.bestWord = { word, points: total };
+  world.lastSubmit = { word, points: total, chain: world.chain, targetBonus };
 
   // The word's tiles burst into light and leave the board.
   const usedTiles = world.typed.map((t) => t.tile);
@@ -239,10 +279,14 @@ export function submitWord(world) {
   world.typed = [];
 
   const chainText = world.chain >= 2 ? `  CHAIN x${world.chain}!` : '';
-  addPopup(world, CONFIG.width / 2, CONFIG.boardFloor - 130, `+${points}${chainText}`, '#b97a1e');
+  // Score popup floats in the clear band between the danger line and the
+  // tallest settled stack, nudged left of centre so it clears the falling
+  // stream in column 4 too (R2: centred y 250 put "CHAIN" on a falling D
+  // in shot 3 — probe-shot3.mjs measures the exact tile boxes).
+  addPopup(world, CONFIG.width / 2 - 40, 270, `+${total}${chainText}${hitTarget ? '  TARGET!' : ''}`, '#b97a1e');
   setFeedback(
     world,
-    `“${word}” scores ${points}${world.chain >= 2 ? ` — chain x${world.chain}` : ''}. ${nextHint(world)}`,
+    `“${word}” scores ${total}${hitTarget ? ` — TARGET BONUS +${targetBonus}!` : ''}${world.chain >= 2 ? ` — chain x${world.chain}` : ''}. ${nextHint(world)}`,
     'good',
     3,
   );
@@ -256,8 +300,10 @@ export function submitWord(world) {
       sub: 'The rain falls faster — and rarer letters join it.',
       until: world.time + 2.2,
     };
+    pickTarget(world);
   }
-  return { ok: true, word, points, chain: world.chain };
+  if (hitTarget) pickTarget(world);
+  return { ok: true, word, points: total, chain: world.chain, targetBonus };
 }
 
 function nextHint(world) {

@@ -9,7 +9,7 @@ import { applyKey, attachInput } from './input.js';
 import { draw } from './render.js';
 import { buildShot } from './shots.js';
 import { createWorld, findTileForLetter, restart, startGame, typedWord, update } from './world.js';
-import { WORDS, isWord } from './words.js';
+import { WORDS, isWord, letterValue } from './words.js';
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 canvas.width = CONFIG.width;
@@ -23,7 +23,12 @@ let world = createWorld(seed);
 
 function snapshot() {
   let settled = 0;
-  for (const stack of world.columns) settled += stack.length;
+  let golden = 0;
+  for (const stack of world.columns) {
+    settled += stack.length;
+    for (const t of stack) if (t.golden) golden++;
+  }
+  for (const t of world.falling) if (t.golden) golden++;
   return {
     mode: world.mode,
     score: world.score,
@@ -35,6 +40,10 @@ function snapshot() {
     typed: typedWord(world),
     feedback: world.feedback.text,
     bestScore: Math.max(world.bestScore, world.score),
+    target: world.target ? { word: world.target.word, bonus: world.target.bonus } : null,
+    goldenTiles: golden,
+    lastSubmit: world.lastSubmit ? { ...world.lastSubmit } : null,
+    muted: world.muted,
   };
 }
 
@@ -128,6 +137,47 @@ if (shotName) {
     // First short word whose letters are all on the board right now.
     isWord(w) {
       return isWord(w);
+    },
+    // Mark the tile the next typed letter would take as golden (3x value).
+    markGolden(letter) {
+      const tile = findTileForLetter(world, letter);
+      if (!tile) return false;
+      tile.golden = true;
+      tile.value = letterValue(letter) * CONFIG.goldenMultiplier;
+      return true;
+    },
+    // Un-mark every golden tile (test isolation between checks).
+    clearGolden() {
+      let n = 0;
+      const fix = (t) => {
+        if (t.golden) { t.golden = false; t.value = letterValue(t.letter); n++; }
+      };
+      for (const stack of world.columns) for (const t of stack) fix(t);
+      for (const t of world.falling) fix(t);
+      return n;
+    },
+    // Override the level's target word (test only).
+    setTarget(word, bonus) {
+      world.target = { word, bonus };
+      return world.target;
+    },
+    // First playable word whose letters are all different, so one golden
+    // tile's 3x can be predicted exactly in the score check.
+    findDistinctWord() {
+      const counts = new Map();
+      const add = (letter) => counts.set(letter, (counts.get(letter) || 0) + 1);
+      for (const stack of world.columns) for (const t of stack) if (!t.used) add(t.letter);
+      for (const t of world.falling) if (!t.used) add(t.letter);
+      for (const word of WORDS) {
+        if (word.length < 3 || word.length > 5) continue;
+        if (new Set(word).size !== word.length) continue;
+        const need = new Map();
+        for (const ch of word) need.set(ch, (need.get(ch) || 0) + 1);
+        let ok = true;
+        for (const [ch, n] of need) if ((counts.get(ch) || 0) < n) { ok = false; break; }
+        if (ok) return word;
+      }
+      return null;
     },
     findPlayableWord() {
       const counts = new Map();

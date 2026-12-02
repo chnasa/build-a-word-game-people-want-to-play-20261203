@@ -16,7 +16,7 @@ Letters rain from the sky and pile up at the bottom of the board. **WORDKEEPER**
 ## How to play
 
 - **Type letters** — each letter must be on the board; used tiles light up · **ENTER** — send the word · **BACKSPACE** — erase a letter
-- **Click a tile** to type its letter · **R** — instant restart · **M** — mute
+- **Click a tile** to type its letter · **R** — instant restart · **ESC** — mute
 - A word needs 3–8 letters and must be in the keeper's book; a rejected word tells you why ("not a word", "no X on the board", "too short").
 - Lose when any column touches the danger line. The game over screen shows the cause, your best word, and one tip. Best score is kept locally.
 
