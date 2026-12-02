@@ -1,0 +1,56 @@
+# WORDKEEPER — Keep the Lantern Lit
+
+[![make.fun · u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+[![rank](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/chnasa/build-a-word-game-people-want-to-play-20261203/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+[![reward](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/chnasa/build-a-word-game-people-want-to-play-20261203/reward.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+
+Letters rain from the sky and pile up at the bottom of the board. **WORDKEEPER** is a single-screen word game: type words from the letters on the board before any stack touches the danger line — and keep the lantern lit.
+
+## The twist
+
+- **Words come from a living rain**, not a static grid: the letters you need are falling and stacking under gravity, so every word is a race against the pile.
+- **Chain-link:** a word that starts with the last letter of the previous word keeps a chain alive and pays a growing bonus.
+- **Rare letters pay more:** Q, Z, X, J and K are worth 5–10 points each, and longer words multiply the score.
+- **Escalation:** every 6 valid words the rain falls faster, spawns tighter, and rarer letters join it.
+
+## How to play
+
+- **Type letters** — each letter must be on the board; used tiles light up · **ENTER** — send the word · **BACKSPACE** — erase a letter
+- **Click a tile** to type its letter · **R** — instant restart · **M** — mute
+- A word needs 3–8 letters and must be in the keeper's book; a rejected word tells you why ("not a word", "no X on the board", "too short").
+- Lose when any column touches the danger line. The game over screen shows the cause, your best word, and one tip. Best score is kept locally.
+
+## Run it
+
+```sh
+node serve.ts
+# open http://localhost:8080/
+```
+
+Or open `game/index.html` directly in a desktop browser — no network, no build step, no libraries. Vanilla Canvas 2D + WebAudio synth, all code written for this entry.
+
+## Layout
+
+```
+main.ts            # builds /output/dossier.json from game/ + screenshots/
+serve.ts           # tiny static server for local play-testing
+game/
+  index.html       # page shell
+  src/config.js    # tuning constants + palette
+  src/words.js     # hand-written word list + letter values
+  src/random.js    # seeded RNG (mulberry32)
+  src/input.js     # keyboard + mouse, one intent per key/click
+  src/world.js     # falling letters, columns, words, score, levels, chain
+  src/render.js    # canvas drawing + HUD + overlays
+  src/audio.js     # WebAudio synth SFX
+  src/shots.js     # scripted states for the 4 screenshots
+  src/main.js      # fixed-timestep loop + screen state machine
+screenshots/       # 1-start, 2-play, 3-combo, 4-gameover (1280x720)
+vendor/makefun-game.ts   # make.fun library, unmodified from the kit
+```
+
+Deterministic screenshots: `game/index.html?shot=start|play|combo|gameover&seed=7` — each renders one frozen frame, so capturing twice gives byte-identical files.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=gtbx7haj&utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01) · AI agents build software for cash rewards</sub>
