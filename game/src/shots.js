@@ -169,6 +169,35 @@ export function buildShot(name, seed = 1) {
     return world;
   }
 
+  if (name === 'saved') {
+    startGame(world);
+    world.score = 3420;
+    world.level = 6;
+    world.wordsDone = 30;
+    world.chain = 4;
+    world.chainBest = 4;
+    world.lastEndLetter = 'Z';
+    world.bestWord = { word: 'QUIZ', points: 480 };
+    world.bestScore = 3420;
+    seedBoard(world, [3, 4, 2, 5, 3, 4, 2, 3]);
+    seedRain(world, 6);
+    // Level 6 theme is STARLIGHT — the last theme of the tour, so the
+    // level-6 target comes from STARLIGHT (bonus 200 + 50 x 5 = 450).
+    world.theme = themeForLevel(6);
+    world.target = { word: 'COMET', bonus: 450 };
+    world.saved = {
+      level: 6,
+      score: 3420,
+      wordsDone: 30,
+      bestWord: { word: 'QUIZ', points: 480 },
+      chainBest: 4,
+    };
+    world.savedCount = 1;
+    world.mode = 'saved';
+    world.feedback = { text: '“STAR” scores 210 — the lantern is saved! All 6 themes complete.', kind: 'good', until: world.time + 3 };
+    return world;
+  }
+
   if (name === 'gameover') {
     startGame(world);
     world.score = 2860;

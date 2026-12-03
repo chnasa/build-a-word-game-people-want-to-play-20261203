@@ -33,6 +33,22 @@ export function applyKey(world, key, audio) {
     }
     return 'none';
   }
+  if (world.mode === 'saved') {
+    // The lantern is saved: ENTER keeps playing endless from this exact
+    // board, R starts a fresh run. Anything else waits on the victory
+    // screen — the world is frozen until the player chooses.
+    if (key === 'Enter' || key === ' ') {
+      world.mode = 'playing';
+      audio?.startJingle();
+      return 'continue';
+    }
+    if (key === 'r' || key === 'R') {
+      restart(world);
+      audio?.startJingle();
+      return 'restart';
+    }
+    return 'none';
+  }
   // Playing.
   if (key === 'Enter') {
     const result = submitWord(world);
@@ -76,6 +92,12 @@ export function applyClick(world, x, y, audio) {
     restart(world);
     audio?.startJingle();
     return 'restart';
+  }
+  if (world.mode === 'saved') {
+    // A click on the victory screen keeps playing endless.
+    world.mode = 'playing';
+    audio?.startJingle();
+    return 'continue';
   }
   // Playing: hit-test the board for a tile under the click.
   const col = Math.floor((x - CONFIG.boardLeft) / columnWidth());

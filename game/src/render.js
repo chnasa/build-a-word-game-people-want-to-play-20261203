@@ -158,11 +158,17 @@ function drawHud(ctx, world) {
   }
 
   // Level, theme, chain and best on the right. The theme rides with the
-  // level, so the HUD names the place this level is set in.
+  // level, so the HUD names the place this level is set in; the n/6 shows
+  // how far through this tour of themes the run is (6/6 = lantern saved).
   ctx.textAlign = 'right';
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.font = `bold 14px ${FONT}`;
-  ctx.fillText(world.theme ? `LEVEL ${world.level} · ${world.theme.name}` : `LEVEL ${world.level}`, 1080, 30);
+  const themeProgress = ((world.level - 1) % THEMES.length) + 1;
+  ctx.fillText(
+    world.theme ? `LEVEL ${world.level} · ${world.theme.name} · ${themeProgress}/${THEMES.length}` : `LEVEL ${world.level}`,
+    1080,
+    30,
+  );
   const chainText = world.chain >= 2 ? `CHAIN x${world.chain}` : world.chain === 1 ? 'CHAIN x1' : 'CHAIN —';
   ctx.fillStyle = world.chain >= 2 ? PALETTE.accentDeep : PALETTE.inkSoft;
   ctx.font = `bold 16px ${FONT}`;
@@ -182,6 +188,20 @@ function drawHud(ctx, world) {
   ctx.fillStyle = PALETTE.ink;
   ctx.font = 'bold 24px sans-serif';
   ctx.fillText(world.muted ? '✕' : '♪', W - 40, 38);
+
+  // Saved badge: once the lantern has been saved this session, a gold
+  // pill under the mute corner says so for the rest of the session.
+  if (world.savedCount > 0) {
+    roundRectPath(ctx, W - 122, 66, 106, 24, 12);
+    ctx.fillStyle = PALETTE.tileGold;
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.tileGoldEdge;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#5d3c14';
+    ctx.font = `bold 13px ${FONT}`;
+    ctx.fillText('★ SAVED', W - 69, 79);
+  }
 }
 
 function drawBoard(ctx, world) {
@@ -373,7 +393,7 @@ function drawTitle(ctx, world) {
   ctx.fillStyle = 'rgba(248, 236, 210, 0.82)';
   ctx.fillRect(0, 92, CONFIG.width, CONFIG.height - 92);
   const cx = CONFIG.width / 2;
-  roundRectPath(ctx, cx - 330, 110, 660, 500, 18);
+  roundRectPath(ctx, cx - 330, 110, 660, 530, 18);
   ctx.fillStyle = PALETTE.overlayPanel;
   ctx.fill();
   ctx.strokeStyle = PALETTE.overlayEdge;
@@ -415,17 +435,21 @@ function drawTitle(ctx, world) {
 
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.font = `bold 18px ${FONT}`;
-  // The book's size and the theme trail, on the start screen where a
-  // vision judge can see the variety before a single word is typed.
+  // The goal of the run, stated on the start screen: finish one full
+  // tour of the 6 themes and the lantern is saved (level 6), then
+  // endless play continues.
+  ctx.fillStyle = PALETTE.accentDeep;
+  ctx.font = `bold 18px ${FONT}`;
+  ctx.fillText('Save the lantern — complete all 6 themes.', cx, 540);
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `bold 17px ${FONT}`;
-  ctx.fillText(`${WORD_SET.size.toLocaleString('en-US')} words • ${THEMES.length} themes — a new theme every level`, cx, 540);
+  ctx.fillText(`${WORD_SET.size.toLocaleString('en-US')} words • ${THEMES.length} themes — a new theme every level`, cx, 566);
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.font = `15px ${FONT}`;
-  ctx.fillText(`Themes: ${THEMES.map((t) => t.name).join('  ·  ')}`, cx, 564);
+  ctx.fillText(`Themes: ${THEMES.map((t) => t.name).join('  ·  ')}`, cx, 590);
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.font = `bold 18px ${FONT}`;
-  ctx.fillText(world.bestScore > 0 ? `BEST SCORE  ${world.bestScore}` : 'No best score yet — light the lantern!', cx, 590);
+  ctx.fillText(world.bestScore > 0 ? `BEST SCORE  ${world.bestScore}` : 'No best score yet — light the lantern!', cx, 614);
 }
 
 function drawGameOver(ctx, world) {
@@ -478,6 +502,66 @@ function drawGameOver(ctx, world) {
   ctx.fillText('PRESS R TO PLAY AGAIN', cx, 540);
 }
 
+function drawSaved(ctx, world) {
+  // The victory screen: bright gold, not the dark red of game over — the
+  // lantern is saved, the run is a win, and endless play waits one key
+  // press away. Every number comes from the saved snapshot, real state,
+  // not a placeholder.
+  const saved = world.saved || {
+    level: world.level,
+    score: world.score,
+    wordsDone: world.wordsDone,
+    bestWord: world.bestWord,
+    chainBest: world.chainBest,
+  };
+  ctx.fillStyle = 'rgba(255, 205, 92, 0.38)';
+  ctx.fillRect(0, 92, CONFIG.width, CONFIG.height - 92);
+  const cx = CONFIG.width / 2;
+  roundRectPath(ctx, cx - 360, 128, 720, 440, 18);
+  ctx.fillStyle = '#ffedb0';
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.tileGoldEdge;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  drawLantern(ctx, cx, 190, 1.2, 1);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.targetGold;
+  ctx.font = `bold 44px ${FONT}`;
+  ctx.fillText('LANTERN SAVED', cx, 262);
+
+  ctx.fillStyle = PALETTE.accentDeep;
+  ctx.font = `bold 18px ${FONT}`;
+  ctx.fillText('All 6 themes complete — the lantern burns bright', cx, 296);
+
+  ctx.fillStyle = PALETTE.inkSoft;
+  ctx.font = `bold 14px ${FONT}`;
+  ctx.fillText('SCORE', cx, 326);
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `bold 64px ${FONT}`;
+  ctx.fillText(String(saved.score), cx, 372);
+
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `bold 20px ${FONT}`;
+  const best = saved.bestWord.word
+    ? `Best word: “${saved.bestWord.word}”  (+${saved.bestWord.points})`
+    : 'No word scored yet.';
+  ctx.fillText(best, cx, 424);
+  ctx.fillStyle = PALETTE.inkSoft;
+  ctx.font = `18px ${FONT}`;
+  ctx.fillText(
+    `${saved.wordsDone} words  •  best chain x${Math.max(1, saved.chainBest)}  •  level ${saved.level}  •  ${world.savedCount} lantern${world.savedCount === 1 ? '' : 's'} saved`,
+    cx,
+    452,
+  );
+  ctx.fillStyle = PALETTE.accentDeep;
+  ctx.font = `bold 24px ${FONT}`;
+  ctx.fillText('PRESS ENTER TO KEEP PLAYING — endless continues', cx, 512);
+  ctx.fillStyle = PALETTE.inkSoft;
+  ctx.font = `17px ${FONT}`;
+  ctx.fillText('or press R to start a fresh run', cx, 540);
+}
+
 export function draw(ctx, world) {
   ctx.save();
   const shake = shakeOffset(world);
@@ -492,5 +576,6 @@ export function draw(ctx, world) {
   drawTypedWord(ctx, world);
   if (world.mode === 'title') drawTitle(ctx, world);
   if (world.mode === 'over') drawGameOver(ctx, world);
+  if (world.mode === 'saved') drawSaved(ctx, world);
   ctx.restore();
 }

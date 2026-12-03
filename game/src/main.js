@@ -9,7 +9,7 @@ import { applyKey, attachInput } from './input.js';
 import { draw } from './render.js';
 import { buildShot } from './shots.js';
 import { createWorld, findTileForLetter, restart, startGame, typedWord, update } from './world.js';
-import { WORDS, WORD_SET, isWord, letterValue } from './words.js';
+import { WORDS, WORD_SET, isWord, letterValue, themeForLevel } from './words.js';
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 canvas.width = CONFIG.width;
@@ -42,6 +42,9 @@ function snapshot() {
     bestScore: Math.max(world.bestScore, world.score),
     target: world.target ? { word: world.target.word, bonus: world.target.bonus } : null,
     theme: world.theme ? world.theme.name : null,
+    themeProgress: world.theme ? ((world.level - 1) % 6) + 1 : null,
+    saved: world.saved ? { ...world.saved, bestWord: { ...world.saved.bestWord } } : null,
+    savedCount: world.savedCount,
     wordCount: WORD_SET.size,
     goldenTiles: golden,
     lastSubmit: world.lastSubmit ? { ...world.lastSubmit } : null,
@@ -162,6 +165,14 @@ if (shotName) {
     setTarget(word, bonus) {
       world.target = { word, bonus };
       return world.target;
+    },
+    // Jump the run to a level/word count (test only): the milestone check
+    // needs level 5 + 29 words without playing 29 words by hand.
+    setProgress(level, wordsDone) {
+      world.level = level;
+      world.wordsDone = wordsDone;
+      world.theme = themeForLevel(level);
+      return { level: world.level, words: world.wordsDone, theme: world.theme.name };
     },
     // First playable word whose letters are all different, so one golden
     // tile's 3x can be predicted exactly in the score check.

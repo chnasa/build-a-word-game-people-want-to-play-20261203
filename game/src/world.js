@@ -5,7 +5,7 @@
 
 import { CONFIG, columnCenterX, stackTileTopY } from './config.js';
 import { makeRng } from './random.js';
-import { SPAWN_WEIGHTS, isWord, letterValue, themeForLevel } from './words.js';
+import { SPAWN_WEIGHTS, THEMES, isWord, letterValue, themeForLevel } from './words.js';
 
 let nextTileId = 1;
 
@@ -39,7 +39,7 @@ export function createWorld(seed = 1) {
   const world = {
     seed,
     rng,
-    mode: 'title', // title | playing | over
+    mode: 'title', // title | playing | saved | over
     time: 0,
     frame: 0,
     score: 0,
@@ -63,6 +63,8 @@ export function createWorld(seed = 1) {
     trauma: 0,
     spawnTimer: 900,
     over: null, // { cause, tip }
+    saved: null, // { level, score, wordsDone, bestWord, chainBest } — the last milestone
+    savedCount: 0, // lanterns saved this session; survives a restart, like bestScore
     muted: loadMuted(),
     startedAt: 0,
   };
@@ -90,6 +92,7 @@ export function startGame(world) {
   world.trauma = 0;
   world.spawnTimer = 900;
   world.over = null;
+  world.saved = null; // a new run starts unsaved; savedCount survives (session badge)
   world.startedAt = world.time;
   // The board starts half-full, so the first word is a decision, not a
   // wait: 1-2 settled letters in every column plus a few already falling.
@@ -306,6 +309,20 @@ export function submitWord(world) {
       until: world.time + 2.2,
     };
     pickTarget(world);
+    // Milestone: a level that is a multiple of the theme count completes
+    // one full tour of the themes — the lantern is SAVED. The game pauses
+    // on the victory screen; ENTER keeps playing endless from here.
+    if (world.level % THEMES.length === 0) {
+      world.saved = {
+        level: world.level,
+        score: world.score,
+        wordsDone: world.wordsDone,
+        bestWord: { ...world.bestWord },
+        chainBest: world.chainBest,
+      };
+      world.savedCount += 1;
+      world.mode = 'saved';
+    }
   }
   if (hitTarget) pickTarget(world);
   return { ok: true, word, points: total, chain: world.chain, targetBonus };
@@ -394,6 +411,8 @@ export function update(world, dt) {
   for (const p of world.popups) p.age += dt;
   world.popups = world.popups.filter((p) => p.age < p.life);
 
+  // The world is frozen in 'saved' and 'over' alike: the rain stops, no
+  // new letters spawn, the score stands — only the overlay speaks.
   if (world.mode !== 'playing') return;
 
   // Spawn the rain.
