@@ -9,7 +9,7 @@ import { applyKey, attachInput } from './input.js';
 import { draw } from './render.js';
 import { buildShot } from './shots.js';
 import { createWorld, findTileForLetter, restart, startGame, typedWord, update } from './world.js';
-import { WORDS, isWord, letterValue } from './words.js';
+import { WORDS, WORD_SET, isWord, letterValue } from './words.js';
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 canvas.width = CONFIG.width;
@@ -41,6 +41,8 @@ function snapshot() {
     feedback: world.feedback.text,
     bestScore: Math.max(world.bestScore, world.score),
     target: world.target ? { word: world.target.word, bonus: world.target.bonus } : null,
+    theme: world.theme ? world.theme.name : null,
+    wordCount: WORD_SET.size,
     goldenTiles: golden,
     lastSubmit: world.lastSubmit ? { ...world.lastSubmit } : null,
     muted: world.muted,

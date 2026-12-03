@@ -5,7 +5,7 @@
 
 import { CONFIG, columnCenterX, stackTileTopY } from './config.js';
 import { makeRng } from './random.js';
-import { SPAWN_WEIGHTS, TARGET_WORDS, isWord, letterValue } from './words.js';
+import { SPAWN_WEIGHTS, isWord, letterValue, themeForLevel } from './words.js';
 
 let nextTileId = 1;
 
@@ -57,7 +57,8 @@ export function createWorld(seed = 1) {
     particles: [],
     popups: [],
     banner: null, // { text, sub, until }
-    target: null, // { word, bonus } — one per level, shown in the HUD
+    target: null, // { word, bonus } — one per level, from the level's theme
+    theme: null, // { name, words } — the level's theme (see words.js THEMES)
     lastSubmit: null, // { word, points, chain, targetBonus } — last scored word
     trauma: 0,
     spawnTimer: 900,
@@ -111,12 +112,15 @@ export function startGame(world) {
   setFeedback(world, 'Type a word from the falling letters — ENTER to send it.', 'hint', 6);
 }
 
-// Pick the target word for the current level: a fresh word (never the
-// same one twice running) with a bonus that grows with the level.
+// Pick the target word for the current level: a fresh word from this
+// level's theme (never the same one twice running) with a bonus that
+// grows with the level. The theme itself changes with the level, so the
+// goal — and the HUD label — changes every level, in the same mode.
 function pickTarget(world) {
-  let word = world.rng.pick(TARGET_WORDS);
+  world.theme = themeForLevel(world.level);
+  let word = world.rng.pick(world.theme.words);
   for (let tries = 0; tries < 3 && world.target && word === world.target.word; tries++) {
-    word = world.rng.pick(TARGET_WORDS);
+    word = world.rng.pick(world.theme.words);
   }
   const bonus = CONFIG.targetBonusBase + CONFIG.targetBonusPerLevel * (world.level - 1);
   world.target = { word, bonus };
@@ -292,12 +296,13 @@ export function submitWord(world) {
   );
   world.trauma = Math.min(1, world.trauma + CONFIG.traumaOnWord);
 
-  // Every 6 valid words the rain gets faster and heavier.
+  // Every 6 valid words the rain gets faster and heavier — and the theme
+  // changes, so the next level reads as a new place, not just a faster one.
   if (world.wordsDone % CONFIG.wordsPerLevel === 0) {
     world.level += 1;
     world.banner = {
       text: `LEVEL ${world.level}`,
-      sub: 'The rain falls faster — and rarer letters join it.',
+      sub: `New theme: ${themeForLevel(world.level).name} — the rain falls faster.`,
       until: world.time + 2.2,
     };
     pickTarget(world);

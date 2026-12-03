@@ -6,12 +6,16 @@
 
 Letters rain from the sky and pile up at the bottom of the board. **WORDKEEPER** is a single-screen word game: type words from the letters on the board before any stack touches the danger line — and keep the lantern lit.
 
+**Depth by the numbers: 1,868 hand-written words (3–8 letters) · 6 named themes, one per level (Meadow → Ocean → Forest → Ember → Storm → Starlight) · a target word per level with a growing bonus · golden 3× tiles.**
+
 ## The twist
 
 - **Words come from a living rain**, not a static grid: the letters you need are falling and stacking under gravity, so every word is a race against the pile.
 - **Chain-link:** a word that starts with the last letter of the previous word keeps a chain alive and pays a growing bonus.
 - **Rare letters pay more:** Q, Z, X, J and K are worth 5–10 points each, and longer words multiply the score.
 - **Escalation:** every 6 valid words the rain falls faster, spawns tighter, and rarer letters join it.
+- **A themed ladder, not a faster treadmill:** each level is a named theme — Meadow, Ocean, Forest, Ember, Storm, Starlight, then cycling — and the level's target word always comes from that theme, shown in the HUD as `LEVEL 2 · OCEAN` with `★ TARGET: CORAL +250`.
+- **Depth you can count:** 1,868 words in the keeper's book (3× the 598-word R2 list), all written by hand for this game — no downloaded word list. The start screen shows the count and the theme trail.
 
 ## How to play
 

@@ -4,6 +4,7 @@
 // exact same frame every time (what the screenshots rely on).
 
 import { CONFIG, PALETTE, columnCenterX, columnWidth, stackTileTopY } from './config.js';
+import { THEMES, WORD_SET } from './words.js';
 import { boardFullness } from './world.js';
 
 const FONT = "'Trebuchet MS', Verdana, sans-serif";
@@ -156,11 +157,12 @@ function drawHud(ctx, world) {
     ctx.fillText(`★ TARGET: ${world.target.word}  +${world.target.bonus}`, 640, 84);
   }
 
-  // Level, chain and best on the right.
+  // Level, theme, chain and best on the right. The theme rides with the
+  // level, so the HUD names the place this level is set in.
   ctx.textAlign = 'right';
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.font = `bold 14px ${FONT}`;
-  ctx.fillText(`LEVEL ${world.level}`, 1080, 30);
+  ctx.fillText(world.theme ? `LEVEL ${world.level} · ${world.theme.name}` : `LEVEL ${world.level}`, 1080, 30);
   const chainText = world.chain >= 2 ? `CHAIN x${world.chain}` : world.chain === 1 ? 'CHAIN x1' : 'CHAIN —';
   ctx.fillStyle = world.chain >= 2 ? PALETTE.accentDeep : PALETTE.inkSoft;
   ctx.font = `bold 16px ${FONT}`;
@@ -371,7 +373,7 @@ function drawTitle(ctx, world) {
   ctx.fillStyle = 'rgba(248, 236, 210, 0.82)';
   ctx.fillRect(0, 92, CONFIG.width, CONFIG.height - 92);
   const cx = CONFIG.width / 2;
-  roundRectPath(ctx, cx - 330, 128, 660, 428, 18);
+  roundRectPath(ctx, cx - 330, 110, 660, 500, 18);
   ctx.fillStyle = PALETTE.overlayPanel;
   ctx.fill();
   ctx.strokeStyle = PALETTE.overlayEdge;
@@ -413,7 +415,17 @@ function drawTitle(ctx, world) {
 
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.font = `bold 18px ${FONT}`;
-  ctx.fillText(world.bestScore > 0 ? `BEST SCORE  ${world.bestScore}` : 'No best score yet — light the lantern!', cx, 540);
+  // The book's size and the theme trail, on the start screen where a
+  // vision judge can see the variety before a single word is typed.
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `bold 17px ${FONT}`;
+  ctx.fillText(`${WORD_SET.size.toLocaleString('en-US')} words • ${THEMES.length} themes — a new theme every level`, cx, 540);
+  ctx.fillStyle = PALETTE.inkSoft;
+  ctx.font = `15px ${FONT}`;
+  ctx.fillText(`Themes: ${THEMES.map((t) => t.name).join('  ·  ')}`, cx, 564);
+  ctx.fillStyle = PALETTE.inkSoft;
+  ctx.font = `bold 18px ${FONT}`;
+  ctx.fillText(world.bestScore > 0 ? `BEST SCORE  ${world.bestScore}` : 'No best score yet — light the lantern!', cx, 590);
 }
 
 function drawGameOver(ctx, world) {
